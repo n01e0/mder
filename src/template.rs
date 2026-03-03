@@ -1,17 +1,43 @@
 const CSS: &str = include_str!("github-markdown.css");
 
+const RELOAD_SCRIPT: &str = r#"<script>
+(function() {
+    let timer = null;
+    const es = new EventSource("/__mder/events");
+    es.addEventListener("reload", function() {
+        clearTimeout(timer);
+        timer = setTimeout(function() { location.reload(); }, 100);
+    });
+})();
+</script>"#;
+
 pub fn wrap_html(title: &str, body: &str) -> String {
     format!(
         r#"<!DOCTYPE html>
-<html>
+<html style="color-scheme: light dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
 {CSS}
+body {{
+    margin: 0;
+}}
+@media (prefers-color-scheme: dark) {{
+    body {{
+        background-color: #0d1117;
+        color: #f0f6fc;
+    }}
+}}
+@media (prefers-color-scheme: light) {{
+    body {{
+        background-color: #ffffff;
+        color: #1f2328;
+    }}
+}}
 .container {{
-    max-width: 980px;
+    max-width: 70%;
     margin: 0 auto;
     padding: 45px;
 }}
@@ -28,6 +54,7 @@ pub fn wrap_html(title: &str, body: &str) -> String {
 {body}
 </article>
 </div>
+{RELOAD_SCRIPT}
 </body>
 </html>"#
     )
@@ -50,15 +77,30 @@ pub fn wrap_directory_html(
 
     format!(
         r#"<!DOCTYPE html>
-<html>
+<html style="color-scheme: light dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{dir_name}</title>
 <style>
 {CSS}
+body {{
+    margin: 0;
+}}
+@media (prefers-color-scheme: dark) {{
+    body {{
+        background-color: #0d1117;
+        color: #f0f6fc;
+    }}
+}}
+@media (prefers-color-scheme: light) {{
+    body {{
+        background-color: #ffffff;
+        color: #1f2328;
+    }}
+}}
 .container {{
-    max-width: 980px;
+    max-width: 70%;
     margin: 0 auto;
     padding: 45px;
 }}
@@ -93,6 +135,7 @@ ul.file-list a:hover {{
 </article>
 {readme_section}
 </div>
+{RELOAD_SCRIPT}
 </body>
 </html>"#
     )

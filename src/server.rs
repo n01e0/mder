@@ -1,10 +1,15 @@
+use std::convert::Infallible;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::Router;
 use axum::extract::State;
 use axum::http::StatusCode;
+use axum::response::sse::{Event, Sse};
 use axum::response::{Html, IntoResponse, Response};
+use futures_util::stream::unfold;
+use tokio::sync::broadcast;
 
 use crate::error::MderError;
 use crate::render::render_markdown;
@@ -13,6 +18,7 @@ use crate::template::{wrap_directory_html, wrap_html};
 pub struct AppState {
     pub base_path: PathBuf,
     pub is_file: bool,
+    pub reload_tx: broadcast::Sender<()>,
 }
 
 impl IntoResponse for MderError {
@@ -28,9 +34,32 @@ impl IntoResponse for MderError {
 
 pub fn create_router(state: Arc<AppState>) -> Router {
     Router::new()
+        .route("/__mder/events", axum::routing::get(handle_sse))
         .route("/", axum::routing::get(handle_root))
         .route("/{*path}", axum::routing::get(handle_path))
         .with_state(state)
+}
+
+async fn handle_sse(
+    State(state): State<Arc<AppState>>,
+) -> Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>> {
+    let rx = state.reload_tx.subscribe();
+    let stream = unfold(rx, |mut rx| async move {
+        loop {
+            match rx.recv().await {
+                Ok(()) => {
+                    return Some((Ok(Event::default().event("reload").data("reload")), rx));
+                }
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(broadcast::error::RecvError::Closed) => return None,
+            }
+        }
+    });
+    Sse::new(stream).keep_alive(
+        axum::response::sse::KeepAlive::new()
+            .interval(Duration::from_secs(15))
+            .text("keep-alive"),
+    )
 }
 
 async fn handle_root(State(state): State<Arc<AppState>>) -> Result<Html<String>, MderError> {

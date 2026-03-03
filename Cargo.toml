@@ -8,6 +8,8 @@ anyhow = "1.0.102"
 axum = "0.8.8"
 clap = { version = "4.5.60", features = ["derive"] }
 comrak = "0.50.0"
+futures-util = "0.3"
+notify = "8"
 open = "5.3.3"
 thiserror = "2.0.18"
 tokio = { version = "1.49.0", features = ["full"] }
