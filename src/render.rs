@@ -8,5 +8,6 @@ pub fn render_markdown(input: &str) -> String {
     options.extension.tasklist = true;
     options.extension.footnotes = true;
     options.render.r#unsafe = true;
-    markdown_to_html(input, &options)
+    let html = markdown_to_html(input, &options);
+    ammonia::clean(&html)
 }

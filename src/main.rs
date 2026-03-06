@@ -45,9 +45,16 @@ async fn main() -> anyhow::Result<()> {
 
     let app = create_router(state);
     let addr = format!("{}:{}", cli.bind, cli.port);
-    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    let listener = match tokio::net::TcpListener::bind(&addr).await {
+        Ok(l) => l,
+        Err(_) => {
+            let fallback = format!("{}:0", cli.bind);
+            tokio::net::TcpListener::bind(&fallback).await?
+        }
+    };
+    let actual_port = listener.local_addr()?.port();
 
-    let url = format!("http://{}:{}", cli.bind, cli.port);
+    let url = format!("http://{}:{}", cli.bind, actual_port);
     eprintln!("Serving {} at {}", path.display(), url);
 
     if !cli.no_browser {
